@@ -1,6 +1,6 @@
-import * as UserModel from '../models/UserModel.js';
+const UserModel = require('../models/UserModel.js');
 
-export const register = async (req, res, next) => {
+const register = async (req, res, next) => {
     const {
         name,
         birthdate,
@@ -24,7 +24,7 @@ export const register = async (req, res, next) => {
     }   
 };
 
-export const login = async (req, res, next) => {
+const login = async (req, res, next) => {
     const {email, password} = req.body;
     try {
         const token = await UserModel.login(email, password);
@@ -38,3 +38,5 @@ export const login = async (req, res, next) => {
         next(e);
     }   
 };
+
+module.exports = { register, login };

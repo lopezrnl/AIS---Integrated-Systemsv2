@@ -1,4 +1,4 @@
-import mysql from 'mysql2/promise.js';
+const mysql = require('mysql2/promise');
 
 const pool = mysql.createPool({
     host: process.env.HOST,
@@ -7,4 +7,4 @@ const pool = mysql.createPool({
     database: process.env.DATABASE
 });
 
-export default pool;
+module.exports = pool;

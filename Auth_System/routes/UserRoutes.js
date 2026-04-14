@@ -1,5 +1,5 @@
-import * as UserController from '../controllers/UserController.js';
-import express from 'express';
+const UserController = require('../controllers/UserController.js');
+const express = require('express');
 
 const userRoutes = express.Router();
 
@@ -8,4 +8,4 @@ userRoutes.post('/login', UserController.login);
 
 
 
-export default userRoutes;
+module.exports = userRoutes;

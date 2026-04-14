@@ -1,9 +1,9 @@
-import pool from '../config/db.js';
-import validator from 'validator';
-import bcrypt from 'bcryptjs';
-import JsonWebTokenError from 'jsonwebtoken';
+const pool = require('../config/db.js');
+const validator = require('validator');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
-export const createUser = async (UserProfile, email, password) => {
+const createUser = async (UserProfile, email, password) => {
     if(email.trim() === '' ||
        password.trim() === ''){
         const error = new TypeError(
@@ -58,7 +58,7 @@ export const createUser = async (UserProfile, email, password) => {
     return newUser;
 }
 
-export const login = async (email, password) => {
+const login = async (email, password) => {
     if(email.trim() === '' || password.trim() === ''){
         const error = new Error(
             'Email and password are required.'
@@ -85,7 +85,7 @@ export const login = async (email, password) => {
         throw error;
     }
 
-    const token = JsonWebTokenError.sign(
+    const token = jwt.sign(
         {id: user[0].id},
         process.env.SECRET,
         {expiresIn: '1d'}
@@ -93,7 +93,7 @@ export const login = async (email, password) => {
     return token;
 }
 
-export const getUsers = async (id) => {
+const getUsers = async (id) => {
     if(parseInt(id) === NaN){
         throw new TypeError('Invalid ID.');
     }
@@ -103,3 +103,5 @@ export const getUsers = async (id) => {
     );
     return user;
 }
+
+module.exports = { createUser, login, getUsers };

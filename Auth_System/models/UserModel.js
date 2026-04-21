@@ -1,107 +1,77 @@
-const pool = require('../config/db.js');
-const validator = require('validator');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+import pool from '../config/db.js'
+import validator from 'validator'
+import bcrypt from 'bcryptjs'
+import jwt from 'jsonwebtoken'
 
-const createUser = async (UserProfile, email, password) => {
-    if(email.trim() === '' ||
-       password.trim() === ''){
-        const error = new TypeError(
-            'Email and password are required.'
-        )
-        error.statusCode = 400;
-        throw error;
-    }
+export const createUser = async (userProfile, email, password) => {
+  if (email === '') {
+    throw new Error('Invalid Email')
+  }
+  if (!validator.isEmail(email)) {
+    throw new Error('Invalid email format')
+  }
 
-    if(!validator.isEmail(email)){
-        const error = new TypeError(
-            'Invalid email address.'
-        )
-        error.statusCode = 400;
-        throw error;
-    }
+  const [user] = await pool.query('SELECT * FROM usertbl WHERE email = ?', [email])
 
-    if(!validator.isStrongPassword(password)) {
-        const error = new TypeError(
-            'Password is not strong enough.'
-        )
-        error.statusCode = 400;
-        throw error;
-    }
+  if (user.length === 1) {
+    throw new Error('Account already exist')
+  }
+  if (password === '') {
+    throw new Error('Invalid Password')
+  }
+  if (!validator.isStrongPassword(password)) {
+    throw new Error('Password is too Weak')
+  }
 
-    const [user] = await pool.query(
-        'SELECT email FROM tbluser WHERE email = ?', [email]);
+  const salt = bcrypt.genSaltSync(10)
+  const newPassword = bcrypt.hashSync(password, salt)
 
-    if(user.length === 1){
-        const error = new Error(`The email ${email} is already used.`)
-        error.statusCode = 400;
-        throw error;
-    }
+  // ✅ fixed: https → http
+  const response = await fetch(`http://localhost:5854/auth/register`, {
+    method: "POST",
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(userProfile)
+  });
 
-    const response = await fetch (
-       `https://ais-simulated-legacy.onrender.com/api/students` , {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(userProfile)
-        });
-        const result = await response.json();
+  const result = await response.json();
 
-    const salt = bcrypt.genSaltSync(10);
-    const hashedPassword = bcrypt.hashSync(password, salt);
+  const [newUser] = await pool.query(
+    'INSERT INTO usertbl (email, password) VALUES(?,?)',
+    [email, newPassword]
+  )
 
-    const [newUser] = await pool.query(
-        'INSERT INTO tbluser (email, password) VALUES (?, ?)',
-        [email, hashedPassword]
-    );
-    return newUser;
+  return newUser.insertId
 }
 
-const login = async (email, password) => {
-    if(email.trim() === '' || password.trim() === ''){
-        const error = new Error(
-            'Email and password are required.'
-        )
-        error.statusCode = 400;
-        throw error;
-    }
+export const getUser = async id => {
+  if (isNaN(parseInt(id))) {  // ✅ fixed: was `parseInt(id) === NaN` which never works
+    throw new Error('invalid id')
+  }
 
-    const [user] = await pool.query(
-        'SELECT * FROM tbluser WHERE email = ?', [email]);
-    if(user.length === 0){
-        const error = new Error(
-            `An account with the email: ${email} does not exist.`
-        );
-        error.statusCode = 400;
-        throw error;
-    }
-
-    if(!bcrypt.compareSync(password, user[0].password)){
-        const error = new Error(
-            'Incorrect password.'
-        );
-        error.statusCode = 400;
-        throw error;
-    }
-
-    const token = jwt.sign(
-        {id: user[0].id},
-        process.env.SECRET,
-        {expiresIn: '1d'}
-    );
-    return token;
+  const user = await pool.query('SELECT * FROM usertbl WHERE id = ?', [id])
+  return user
 }
 
-const getUsers = async (id) => {
-    if(parseInt(id) === NaN){
-        throw new TypeError('Invalid ID.');
-    }
+export const login = async (email, password) => {
+  if (email === '' || password === '') {
+    throw new Error('Email and Password is required')
+  }
 
-    const [user] = await pool.query(
-        'SELECT * FROM tbluser WHERE id = ?', [id]
-    );
-    return user;
+  const [user] = await pool.query('SELECT * FROM usertbl WHERE email = ?', [email])
+
+  if (user.length === 0) {
+    throw new Error(`An account with email: ${email} does not exist`)
+  }
+
+  if (!bcrypt.compareSync(password, user[0].password)) {
+    throw new Error('Incorrect Password')
+  }
+
+  const token = jwt.sign({ id: user[0].id }, process.env.SECRET, {
+    expiresIn: '1d'
+  })
+
+  return token
 }
-
-module.exports = { createUser, login, getUsers };

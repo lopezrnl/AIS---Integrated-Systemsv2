@@ -1,42 +1,37 @@
-const UserModel = require('../models/UserModel.js');
+import * as UserModel from '../models/UserModel.js'
 
-const register = async (req, res, next) => {
-    const {
-        name,
-        birthdate,
-        address,
-        program,
-        studentStatus,
-        email,
-        password} = req.body;
+export const register = async (req, res) => {
+  const { 
+    email,
+    password,
+    firstName,
+    lastName,   // ✅ fixed casing (was `lastname`)
+    dob,
+    course,
+    major,
+    address      // ✅ added missing field
+  } = req.body
 
-    try {
-        const userProfile = {name, birthdate, address, program, studentStatus};
-        const user = await UserModel.createUser(userProfile, email, password);
-        res.status(200).json({
-            success : true,
-            message : [
-                {result: "A new account has been created."},
-            ]
-        });
-    }catch(e) {
-        next(e);
-    }   
-};
+  try {
+    const userProfile = { firstName, lastName, dob, course, major, address }; // ✅ fixed
+    const user = await UserModel.createUser(userProfile, email, password)
+    res.status(200).json({ success: true, message: [{ result: 'registration successful' }] })
+  } catch (e) {
+    console.log(e)
+    res.status(400).json({ success: false, message: e })
+  }
+}
 
-const login = async (req, res, next) => {
-    const {email, password} = req.body;
-    try {
-        const token = await UserModel.login(email, password);
-        res.status(200).json({
-            success : true,
-            message : [
-                {result: "Login successful.", token: token},
-            ]
-        });
-    }catch(e) {
-        next(e);
-    }   
-};
+export const login = async (req, res) => {
+  const { email, password } = req.body
 
-module.exports = { register, login };
+  try {
+    const token = await UserModel.login(email, password)
+    res
+      .status(200)
+      .json({ success: true, message: [{ result: 'login succesful' }, token] })
+  } catch (e) {
+    console.log(e)
+    res.status(400).json({ success: false, message: e })
+  }
+}

@@ -1,33 +1,29 @@
-import JsonWebTokenError from "jsonwebtoken";
-import * as UserModel from "../models/UserModel.js";
+import jwt from 'jsonwebtoken'
+import * as UserModel from '../models/UserModel.js'
 
-const authHandler = async(req, res, next) =>{
-    const {authorization} = req.headers;
-    
-    if(!authorization){
-        res.status(401).json({
-            success: false,
-            message: [
-                {result : "You do not have permission to access the app."}
-            ]
-        })
-    }
-    const token =  authorization.split(' ')[1];
-    
-    try{
-        const {id} = JsonWebTokenError.verify(token, process.env.SECRET);
-        const [user] = await UserModel.getUser(id);
-        // req.user = user.id
+const checkToken = async (req, res, next) => {
+  const { authorization } = req.headers
 
-        next()    
-    }catch(err){
-        res.status(401).json({
-            success: false,
-            message: [
-                {result : "Request is unauthorized"}
-            ]
-        })
-    }
+  if (!authorization) {
+    return res.status(401).json({  // ✅ added return to stop execution
+      success: false,
+      message: [{ result: 'you do not have a permission to access the app' }]
+    })
+  }
+
+  const token = authorization.split(' ')[1]
+
+  try {
+    const { id } = jwt.verify(token, process.env.SECRET)
+    const [user] = await UserModel.getUser(id)
+    req.user = user[0].id
+    next()
+  } catch (error) {
+    res.status(401).json({
+      success: false,
+      message: [{ result: 'Request is Unauthorized' }]
+    })
+  }
 }
 
-export default authHandler;
+export default checkToken

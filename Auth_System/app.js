@@ -1,34 +1,28 @@
-var express = require('express');
-var path = require('path');
-var cookieParser = require('cookie-parser');
-var logger = require('morgan');
-var cors = require('cors');
-require('dotenv').config();
+import express from 'express'
+import 'dotenv/config.js'
+import userRoutes from './routes/UserRoutes.js'
+import cors from 'cors'
 
-var indexRouter = require('./routes/index');
-var usersRouter = require('./routes/UserRoutes.js');
+const app = express()
 
-var app = express();
+let corsOptions = {
+  origin: process.env.ORIGIN
+}
 
-app.use(cors());
-app.use(logger('dev'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-app.use(cookieParser());
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json())
+app.use(cors(corsOptions))
 
-app.use('/', indexRouter);
-app.use('/api/users', usersRouter);
+app.use((req, res, next) => {
+  console.log(req.path, req.method)
+  next()
+})
 
-console.log("whats up my dude")
+app.use('/user', userRoutes)
 
-// Error handling middleware
-app.use((err, req, res, next) => {
-    const statusCode = err.statusCode || 500;
-    res.status(statusCode).json({
-        success: false,
-        message: err.message
-    });
-});
-
-module.exports = app;
+try {
+  app.listen(process.env.PORT || 3000, () => {
+    console.log(`Listening to port ${process.env.PORT || 3000}...`)
+  })
+} catch (error) {
+  console.log(error)
+}
